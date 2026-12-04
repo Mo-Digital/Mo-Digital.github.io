@@ -1,0 +1,43 @@
+# Baut die Website aus dem Repository Mo-Digital/modigital und veröffentlicht sie unter mo-digital.net.
+# Die Kundenseiten (mo-digital.net/<repo>/) kommen weiter aus ihren eigenen Repositories.
+# Alte Seite: Tag "alte-seite" in diesem Repository.
+name: Live-Website bauen
+
+on:
+  workflow_dispatch:
+  repository_dispatch:
+    types: [deploy]
+  schedule:
+    - cron: '0 3 * * *'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Mo-Digital/modigital
+          ref: main
+      - uses: withastro/action@v3
+        with:
+          node-version: 22
+        env:
+          PUBLIC_FORM_ENDPOINT: ${{ vars.PUBLIC_FORM_ENDPOINT }}
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
